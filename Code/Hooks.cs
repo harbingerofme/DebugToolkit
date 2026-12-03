@@ -295,6 +295,7 @@ namespace DebugToolkit
             RemoveCheatFlag(self.FindConVar("champrush_skip"));
             RemoveCheatFlag(self.FindConVar("slipperyHexMult"));
             RemoveCheatFlag(self.FindConVar("slipperyHexSub"));
+            RemoveCheatFlag(self.FindConVar("interactable_angle_penalty"));
 
             const string MOD_MESSAGE = " Let the DebugToolkit team know if you need this convar.";
             ExpandHelpText(self.FindConVar("timescale"), " Use time_scale instead!");
