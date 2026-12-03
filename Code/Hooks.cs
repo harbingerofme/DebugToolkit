@@ -25,7 +25,7 @@ namespace DebugToolkit
 
         private static int[] autoCompleteIndices;
 
-        private static On.RoR2.Console.orig_RunCmd _origRunCmd;
+        private static On.RoR2.Console.orig_RunCmd_ConsoleInternalCommandArgs _origRunCmd;
         internal static bool buddha;
         internal static bool god;
 
@@ -48,10 +48,10 @@ namespace DebugToolkit
 
             On.RoR2.Console.AwakeCoroutine += InitCommandsAndFreeConvars;
 
-            var runCmdHook = new Hook(typeof(Console).GetMethodCached("RunCmd"),
+            var runCmdHook = new Hook(typeof(Console).GetMethodCached("RunCmd", [typeof(ConsoleInternalCommandArgs)]),
                 typeof(Hooks).GetMethodCached(nameof(LogNetworkCommandsAndCheckPermissions)), new HookConfig { Priority = 1 });
-            _origRunCmd = runCmdHook.GenerateTrampoline<On.RoR2.Console.orig_RunCmd>();
-            IL.RoR2.Console.RunCmd += WarnUserOfServerCommandOffline;
+            _origRunCmd = runCmdHook.GenerateTrampoline<On.RoR2.Console.orig_RunCmd_ConsoleInternalCommandArgs>();
+            IL.RoR2.Console.RunCmd_ConsoleInternalCommandArgs += WarnUserOfServerCommandOffline;
 
             IL.RoR2.UI.ConsoleWindow.CheckConsoleKey += ToggleConsoleWindowWithCustomKey;
 
@@ -311,9 +311,14 @@ namespace DebugToolkit
         }
 
         // ReSharper disable once UnusedMember.Local
-        private static void LogNetworkCommandsAndCheckPermissions(Console self, Console.CmdSender sender, string concommandName, List<string> userArgs)
+        private static void LogNetworkCommandsAndCheckPermissions(Console self, ConsoleInternalCommandArgs internalCommandArgs)
         {
+            var sender = internalCommandArgs.sender;
+            var concommandName = internalCommandArgs.commandName;
+            var userArgs = internalCommandArgs.args;
+
             var sb = new StringBuilder();
+
             userArgs.ForEach((str) => sb.AppendLine(str));
 
             if (sender.networkUser != null && sender.localUser == null)
@@ -334,7 +339,7 @@ namespace DebugToolkit
 
             if (canExecute)
             {
-                _origRunCmd(self, sender, concommandName, userArgs);
+                _origRunCmd(self, internalCommandArgs);
                 ScrollConsoleDown();
             }
         }
@@ -349,12 +354,12 @@ namespace DebugToolkit
                 Log.Message("Failed to patch RoR2.Console.RunCmd", Log.LogLevel.Error, Log.Target.Bepinex);
                 return;
             }
-            c.Emit(OpCodes.Ldarg_2);
-            c.EmitDelegate<Action<string>>(commandName =>
+            c.Emit(OpCodes.Ldarg_1);
+            c.EmitDelegate<Action<ConsoleInternalCommandArgs>>(internalCommandArgs =>
             {
                 if (!NetworkSession.instance)
                 {
-                    Log.Message($"The ConCommand or ConVar \"{commandName}\" requires a network session.");
+                    Log.Message($"The ConCommand or ConVar \"{internalCommandArgs.commandName}\" requires a network session.");
                 }
             });
         }
