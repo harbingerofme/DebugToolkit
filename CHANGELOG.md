@@ -3,6 +3,10 @@
 
 ### 3.24 ###
 
+* **3.24.2**
+    * Fixed the hook for `RoR2.Console.RunCmd` that was broken with 1.5.1.
+    * Unlocked the new `interactable_angle_penalty` ConVar.
+
 * **3.24.1**
     * Fixed `midgame` and `lategame`: Fixed the commands not working without MultiplayerModTesting.
 
